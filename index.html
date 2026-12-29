@@ -1,0 +1,32 @@
+<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIEOM • MCQ Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#142f32;font:16px/1.6 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:32px 16px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #c8d7d4;padding-bottom:14px;letter-spacing:.1em}h1{font-size:clamp(26px,5vw,37px);margin:25px 0 0}p{margin:5px 0 16px}small{color:#445c60}textarea{width:100%;font:15px/1.7 monospace;border:1px solid #a6bcb8;padding:12px;border-radius:10px;color:inherit;resize:vertical}button{cursor:pointer;background:white;border:1px solid #c1d0cd;color:inherit;padding:8px 14px;border-radius:8px;font:inherit;font-weight:600}button:hover{border-color:#006c5f}#run{background:#006758;color:white;margin-left:auto}nav{justify-content:start;margin-top:10px}#out{margin-top:22px;background:white;border-radius:12px;padding:8px 18px}#out:empty{display:none}article{border-top:1px solid #e1eae8;display:flex;gap:16px;padding:11px 0}strong{min-width:72px;color:#a2421b}h2{font-size:19px}footer{margin-top:18px}code{font-size:14px}
+</style>
+<main><header><b>NIEOM &nbsp; / &nbsp; MCQ CHECK</b><button id="lang">English</button></header>
+<h1 id="title"></h1><p id="intro"></p>
+<code>Question,A,B,C,D,Answer</code>
+<textarea id="src" rows="7" spellcheck="false" aria-label="MCQ data" placeholder="Question,A,B,C,D,Answer"></textarea>
+<nav><button id="open"></button><input type="file" id="file" accept=".csv,.tsv,.txt" hidden><button id="sample"></button><button id="run"></button></nav>
+<section id="out" aria-live="polite"></section><footer><small id="note"></small></footer></main>
+<script src="checker.js"></script>
+<script>
+const $=id=>document.getElementById(id);let en=0;
+const sampleData="Question,A,B,C,D,Answer\nजयपुर किस राज्य में है?,राजस्थान,गुजरात,पंजाब,केरल,A\nWhich number is even?,3,5,8,11,C\nजयपुर किस राज्य में है,राजस्थान,गुजरात,पंजाब,केरल,B\n\"Pick the largest number, in value\",4,४,9,8,3\nभारत का राष्ट्रीय पक्षी कौन है?,मोर,तोता,,कबूतर,C\nHow many sides does a triangle have?,2,3,4,5,E\n";
+const ui={title:['प्रश्नपत्र की जाँच करें','Check your question bank'],intro:['Excel या Sheets से हेडर सहित छह कॉलम पेस्ट करें। उत्तर में A–D, 1–4 या १–४ लिखें।','Paste six columns with headers from Excel or Sheets. Use A–D, 1–4 or १–४ as the answer.'],open:['फ़ाइल चुनें','Open file'],sample:['नमूना देखें','Try sample'],run:['जाँच करें','Check now'],note:['सारा काम इसी डिवाइस पर होता है। यह टूल विकल्प और उत्तर कुंजी की विसंगतियाँ बताता है। उत्तर के तथ्य की पुष्टि शिक्षक करें।','Runs locally on this device. This tool checks structure and consistency. Teachers should verify factual accuracy.'],lang:['English','हिंदी']};
+const messages={columns:['छह कॉलम चाहिए। मिले','Expected six columns. Found'],empty:['प्रश्न खाली है','Missing question'],missing:['खाली विकल्प','Empty choice'],repeated:['एक जैसे विकल्प','Repeated choices'],invalid:['उत्तर में A–D या 1–4 लिखें','Use A–D or 1–4 for the key'],blankKey:['उत्तर के लिए चुना विकल्प खाली है','Answer points to an empty choice'],duplicate:['प्रश्न पहले भी आया है, पंक्ति','Question also appears on line'],conflict:['चुना हुआ उत्तर अलग है, मिलाएँ पंक्ति','Different answer text. Compare line']};
+function render(){document.documentElement.lang=en?'en':'hi';for(const [id,t] of Object.entries(ui))$(id).textContent=t[en]}
+function add(parent,tag,t){let el=document.createElement(tag);el.textContent=t;parent.append(el);return el}
+function run(){
+ const out=$('out');out.replaceChildren();
+ try{let {total,flagged,issues}=check($('src').value);
+ add(out,'h2',en?total+' questions · '+flagged+' to review':total+' प्रश्न · जाँच के लिए चिह्नित '+flagged);
+ for(const {line,code,detail} of issues){let row=add(out,'article','');add(row,'strong',(en?'Line ':'पंक्ति ')+line);add(row,'span',messages[code][en]+' '+detail)}
+ }catch(e){add(out,'p',en?e.message:'हेडर, छह कॉलम और उद्धरण चिह्न जाँचें। कम से कम एक प्रश्न लिखें। '+e.message)}
+}
+$('run').onclick=run;$('lang').onclick=()=>{en=1-en;render();if($('out').hasChildNodes())run()};
+$('src').oninput=()=>$('out').replaceChildren();
+function replace(s){if(!$('src').value||confirm(en?'Replace current text?':'मौजूदा टेक्स्ट बदलें?')){$('src').value=s;run()}}
+$('sample').onclick=()=>replace(sampleData);$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(f)replace(await f.text());e.target.value=''};render();
+</script></html>
