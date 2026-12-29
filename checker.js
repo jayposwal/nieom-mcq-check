@@ -31,28 +31,31 @@ function normalize(t){
 function check(text){
   const rows=parse(text), header=rows.shift();
   const names=header?.fields.map(normalize)??[];
+  const optionHeaders=names.slice(1,5).join('|');
+  const letters=optionHeaders==='क|ख|ग|घ'?'कखगघ':'ABCD';
   if(names.length!==6||!['question','प्रश्न'].includes(names[0])||
-      names.slice(1,5).join('|')!=='a|b|c|d'||!['answer','उत्तर'].includes(names[5]))
-    throw Error('Use the header Question, A, B, C, D, Answer');
+      !['a|b|c|d','क|ख|ग|घ','1|2|3|4'].includes(optionHeaders)||!['answer','उत्तर'].includes(names[5]))
+    throw Error('Use Question,A,B,C,D,Answer or प्रश्न,क,ख,ग,घ,उत्तर');
   if(!rows.length)throw Error('Add at least one question.');
   const seen=new Map(), issues=[];
   for(const {line,fields} of rows){
     const flag=(code,detail='')=>issues.push({line,code,detail});
     if(fields.length!==6){flag('columns',String(fields.length));continue}
     const [raw,...opts]=fields.map(normalize);
-    const key=opts.pop(), answer=['a','b','c','d'].indexOf(key);
-    const index=answer>=0?answer:/^[1-4]$/.test(key)?Number(key)-1:-1;
+    // Require a complete key, never guess from the first letter of a word.
+    const key=opts.pop().replace(/^\(\s*([a-dकखगघ1-4])\s*\)$/u,'$1');
+    const index=['aक1','bख2','cग3','dघ4'].findIndex(group=>[...group].includes(key));
     const question=raw.replace(/[?？।]+$/u,'').trim();
     if(!question)flag('empty');
     const choices=new Map();
     opts.forEach((o,i)=>{
-      const letter='ABCD'[i];
+      const letter=letters[i];
       if(!o)flag('missing',letter);
       else if(choices.has(o))flag('repeated',choices.get(o)+' / '+letter);
       else choices.set(o,letter);
     });
     if(index<0)flag('invalid');
-    else if(!opts[index])flag('blankKey','ABCD'[index]);
+    else if(!opts[index])flag('blankKey',letters[index]);
     if(!question)continue;
     const current=opts[index], prev=seen.get(question);
     if(prev){
